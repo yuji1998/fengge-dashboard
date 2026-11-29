@@ -233,9 +233,9 @@ footer{text-align:center;font-size:11px;color:var(--muted);margin-top:26px;line-
     <div class="setrow"><div><div class="t">学习范围</div><div class="d">只背诵选中单元（单词本里勾选，留空=全部）</div></div><span id="setUnitInfo" style="font-size:12px;color:var(--muted)">全部单元</span></div>
   </div>
   <div class="set" id="shareSet" style="border-color:var(--primary)">
-    <h3>📤 分享进度（发给龙虾分析）</h3>
-    <div class="hintbox" style="margin-bottom:10px">想把每天的背单词记录发给龙虾做统计分析时，点下面按钮——会生成一份带可读摘要的进度报告，手机上可直接选择「飞书 / 微信 / 邮件」发出，电脑上自动复制到剪贴板，粘贴发我即可。<b>进度仍只存你本机</b>，分享是手动触发，不上传任何服务器。</div>
-    <div class="setrow"><div><div class="t">一键分享今日进度</div><div class="d" id="shareDesc">生成报告：已学词数、记忆阶段分布、今日新词、连续天数、薄弱词，附完整数据</div></div><button class="btn primary" id="shareBtn">📤 分享 / 复制</button></div>
+    <h3>📤 手机备份就靠这个（发给龙虾存档）</h3>
+    <div class="hintbox" style="margin-bottom:10px">📱 <b>手机端备份就用下面按钮</b>：手机飞书/浏览器没有"保存到文件"功能，进度自动存在浏览器里看不到；点「分享」把进度发给龙虾，我核对后帮你存到电脑本地，才算真正落袋。<br>电脑上则会调起系统分享或复制到剪贴板，粘贴发我即可。报告带<b>备份指纹</b>，发我后我一眼核对数据是否完整。<b>进度仍只存你本机</b>，分享是手动触发，不上传任何服务器。</div>
+    <div class="setrow"><div><div class="t">一键备份 / 分享进度</div><div class="d" id="shareDesc">生成报告：已学词数、记忆阶段、薄弱词 + 备份指纹 + 完整数据</div></div><button class="btn primary" id="shareBtn">📤 备份 / 分享</button></div>
     <div class="setrow"><div><div class="t">只复制文字摘要</div><div class="d">不附完整数据，只要看得懂的统计摘要（发我后又想看图用）</div></div><button class="btn" id="shareTextBtn">复制摘要</button></div>
   </div>
   <div class="set" id="backupSet">
@@ -1208,8 +1208,10 @@ document.getElementById('exportBtn').onclick=()=>{
 function buildShareText(withData){
   const now=Date.now();
   const L=[];
-  L.push('【背单词进度报告】'+new Date().toLocaleString('zh-CN'));
+  L.push('【背单词进度备份】'+new Date().toLocaleString('zh-CN'));
   L.push('工具：即单词（多词库·独立进度）');
+  L.push('备份指纹：'+memoryFingerprint()+'　(龙虾据此核对数据完整性)');
+  L.push('用户数：'+Object.keys(DB.users).length+'　|　数据版本：v2');
   L.push('');
   Object.keys(DB.users).forEach((k,i)=>{
     const u=DB.users[k];
@@ -1268,8 +1270,8 @@ async function shareOrCopy(text){
 document.getElementById('shareBtn').onclick=async()=>{
   const stamp=todayStr();
   const r=await shareOrCopy(buildShareText(true));
-  if(r==='shared'){document.getElementById('shareDesc').textContent='✓ 已调起系统分享，选飞书/微信发给龙虾即可';}
-  else if(r==='copied'){alert('已复制完整进度报告（含数据）到剪贴板！\n粘贴到飞书发给龙虾即可。\n（如需纯文字摘要，点「复制摘要」）');document.getElementById('shareDesc').textContent='✓ 已复制，去飞书粘贴发我';}
+  if(r==='shared'){document.getElementById('shareDesc').textContent='✓ 已调起分享——选飞书发给龙虾，我核对指纹后帮你存档';}
+  else if(r==='copied'){alert('✅ 备份数据已复制到剪贴板（含指纹+完整数据）！\n去飞书粘贴发给龙虾，我核对指纹后帮你存到电脑，完成备份。');document.getElementById('shareDesc').textContent='✓ 已复制，去飞书粘贴发龙虾存档';}
   else if(r==='abort'){/* 用户取消，不提示 */}
   else{alert('自动分享不可用，请点「下载 JSON」后把文件发我。');}
 };
