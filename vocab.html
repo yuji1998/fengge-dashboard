@@ -238,7 +238,8 @@ footer{text-align:center;font-size:11px;color:var(--muted);margin-top:26px;line-
   <div class="set" id="shareSet" style="border-color:var(--primary)">
     <h3>📤 手机备份就靠这个（发给龙虾存档）</h3>
     <div class="hintbox" style="margin-bottom:10px">📱 <b>手机端备份就用下面按钮</b>：手机飞书/浏览器没有"保存到文件"功能，进度自动存在浏览器里看不到；点「分享」把进度发给龙虾，我核对后帮你存到电脑本地，才算真正落袋。<br>电脑上则会调起系统分享或复制到剪贴板，粘贴发我即可。报告带<b>备份指纹</b>，发我后我一眼核对数据是否完整。<b>进度仍只存你本机</b>，分享是手动触发，不上传任何服务器。</div>
-    <div class="setrow"><div><div class="t">📎 发备份文件（最稳，推荐）</div><div class="d" id="fileShareDesc">把完整进度作为 .json 文件发给龙虾——文件不受字数限制、不会截断。手机上优先用这个</div></div><button class="btn primary" id="fileShareBtn">📎 发文件</button></div>
+    <div class="setrow"><div><div class="t">📋 分段复制发飞书（手机推荐 · 任何浏览器都行）</div><div class="d" id="chunkDesc">把备份切成几小段文字，逐段复制→粘贴发到飞书给龙虾，发完说一声"发完了共N段"。不依赖任何特殊功能，飞书内置浏览器用这个最稳</div><div id="chunkBtns" style="display:none;margin-top:8px;flex-wrap:wrap;gap:6px"></div></div><button class="btn primary" id="chunkBtn">📋 分段复制</button></div>
+    <div class="setrow"><div><div class="t">📎 发备份文件（电脑最稳；手机部分浏览器不支持）</div><div class="d" id="fileShareDesc">把完整进度作为 .json 文件发给龙虾——文件不受字数限制。电脑上推荐；手机浏览器若调起下载，就改用上面的分段复制</div></div><button class="btn" id="fileShareBtn">📎 发文件</button></div>
     <div class="setrow"><div><div class="t">一键备份 / 分享进度</div><div class="d" id="shareDesc">生成报告：已学词数、记忆阶段、薄弱词 + 备份指纹 + 完整数据（字数多可能被截断，优先用发文件）</div></div><button class="btn" id="shareBtn">📤 备份 / 分享</button></div>
     <div class="setrow"><div><div class="t">只复制文字摘要</div><div class="d">不附完整数据，只要看得懂的统计摘要（发我后又想看图用）</div></div><button class="btn" id="shareTextBtn">复制摘要</button></div>
   </div>
@@ -1320,6 +1321,54 @@ async function shareBackupFile(){
     return 'downloaded';
   }catch(e){alert('文件分享失败：'+e.message+'。请用「下载 JSON」。');return 'failed';}
 }
+// 📋 分段复制：把备份 JSON 切成小段文字，逐段复制→粘贴发飞书（不依赖文件分享API，任何浏览器可用）
+function copyText(t){
+  return new Promise(res=>{
+    if(navigator.clipboard&&window.isSecureContext){
+      navigator.clipboard.writeText(t).then(()=>res(true)).catch(()=>res(legacyCopy(t)));
+      return;
+    }
+    res(legacyCopy(t));
+  });
+}
+function legacyCopy(t){
+  try{
+    const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';
+    document.body.appendChild(ta);ta.select();const ok=document.execCommand('copy');ta.remove();return ok;
+  }catch(e){return false;}
+}
+function buildShareChunks(maxLen){
+  maxLen=maxLen||4800;
+  const json=JSON.stringify(bkPayload());
+  const fp=memoryFingerprint();
+  const total=Math.ceil(json.length/maxLen);
+  const chunks=[];
+  for(let i=0;i<total;i++){
+    chunks.push('【背单词备份 '+(i+1)+'/'+total+'·指纹'+fp+'】\n'+json.slice(i*maxLen,(i+1)*maxLen));
+  }
+  return chunks;
+}
+document.getElementById('chunkBtn').onclick=()=>{
+  const chunks=buildShareChunks();
+  const box=document.getElementById('chunkBtns');
+  box.style.display='flex';
+  box.innerHTML='';
+  chunks.forEach((c,i)=>{
+    const b=document.createElement('button');
+    b.className='btn';b.style.cssText='padding:6px 10px;font-size:12px';
+    b.textContent='复制第'+(i+1)+'段';
+    b.onclick=async()=>{
+      const ok=await copyText(c);
+      b.textContent=ok?('✓ 第'+(i+1)+'段已复制'):'✗ 复制失败';
+      if(ok)b.style.borderColor='var(--primary)';
+    };
+    box.appendChild(b);
+  });
+  const tip=document.createElement('div');
+  tip.style.cssText='font-size:12px;color:var(--muted);width:100%;margin-top:4px';
+  tip.textContent='共'+chunks.length+'段。逐段复制→飞书粘贴发给龙虾，全部发完说"发完了共'+chunks.length+'段"，我按序号拼接、核对指纹后存档。';
+  box.appendChild(tip);
+};
 document.getElementById('fileShareBtn').onclick=()=>shareBackupFile();
 document.getElementById('shareBtn').onclick=async()=>{
   // 优先发文件（不截断）；不支持文件分享时才退回文字
@@ -1417,7 +1466,7 @@ if(typeof bkAutoRestore==='function')bkAutoRestore().then(()=>bkCheckOnLoad()).c
 else bkCheckOnLoad();
 
 /* 测试钩子 */
-window.__VOCAB__={WORDS:curWords,WORDS_BY_DICT,DICT_IDS,INTERVALS,schedule,markFamiliar,buildOptions,scanPool,blankState,pickQType,normWord,normKey,lev,migrateDB,dvFilter,THEMES,themeOf,confuseMap,DV_MODES,buildSession,newQuota,addExtra,getSession:()=>SESSION,getDB:()=>DB,setUser:k=>{DB.current=k;saveDB();refreshAll();},bkPayload,bkWrite,bkCheckOnLoad,bkAutoRestore,bkGetSnap,bkSetSnap,bkSetStatus,getBkStatus:()=>bkStatus,buildShareText,shareOrCopy,memoryFingerprint,EXAMPLES,AFFIXES,ROOTS,TRANSFORMS,TF_KEYS,exampleOf,rootParts,hasExample,hasRoot,scanTransformPool,transformItem,transformOptions,restoreText:t=>{let s=String(t||'').trim();const a=s.indexOf('{"meta"');if(a>=0){const en=s.indexOf('====== 数据结束 ======',a);s=(en>a?s.slice(a,en):s.slice(a)).trim();}const p=JSON.parse(s);DB=migrateDB(p.data&&p.data.users?p.data:p);saveDB();refreshAll();return Object.keys(DB.users).length;}};
+window.__VOCAB__={WORDS:curWords,WORDS_BY_DICT,DICT_IDS,INTERVALS,schedule,markFamiliar,buildOptions,scanPool,blankState,pickQType,normWord,normKey,lev,migrateDB,dvFilter,THEMES,themeOf,confuseMap,DV_MODES,buildSession,newQuota,addExtra,getSession:()=>SESSION,getDB:()=>DB,setUser:k=>{DB.current=k;saveDB();refreshAll();},bkPayload,bkWrite,bkCheckOnLoad,bkAutoRestore,bkGetSnap,bkSetSnap,bkSetStatus,getBkStatus:()=>bkStatus,buildShareText,shareOrCopy,buildShareChunks,copyText,memoryFingerprint,EXAMPLES,AFFIXES,ROOTS,TRANSFORMS,TF_KEYS,exampleOf,rootParts,hasExample,hasRoot,scanTransformPool,transformItem,transformOptions,restoreText:t=>{let s=String(t||'').trim();const re=/【背单词备份 (\d+)\/(\d+)[^\n】]*】\n?/g;const ms=[...s.matchAll(re)];if(ms.length){const idxs=new Set(ms.map(m=>+m[1]));const total=+ms[0][2];if(idxs.size<total)throw new Error('分段不齐：收到 '+idxs.size+'/'+total+' 段，请把缺的段发来');s=s.replace(re,'').replace(/\s+/g,'');}else{const a=s.indexOf('{"meta"');if(a>=0){const en=s.indexOf('====== 数据结束 ======',a);s=(en>a?s.slice(a,en):s.slice(a)).trim();}}const p=JSON.parse(s);DB=migrateDB(p.data&&p.data.users?p.data:p);saveDB();refreshAll();return Object.keys(DB.users).length;}};
 </script>
 </body>
 </html>
