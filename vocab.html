@@ -63,6 +63,10 @@ header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:8px 0 18px
 .opt.wrongsel{background:var(--danger-bg);border-color:var(--danger);color:var(--danger)}
 .unsure{display:block;width:100%;margin-top:12px;padding:10px;border:1px dashed var(--warn);background:transparent;color:var(--warn);border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;transition:.15s}
 .unsure:hover{background:rgba(245,158,11,.1)}
+.quickrow{display:flex;gap:10px;margin-top:12px}
+.quickrow .unsure,.quickrow .familiar{margin-top:0;flex:1;width:auto}
+.familiar{padding:10px;border:1px solid var(--success);background:transparent;color:var(--success);border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;transition:.15s}
+.familiar:hover{background:rgba(16,185,129,.1)}
 .unsure:disabled{opacity:.5;cursor:default}
 .spellwrap{margin-top:18px}
 .spellin{width:100%;border:2px solid var(--line);background:var(--card);color:var(--text);border-radius:12px;padding:14px 16px;font-size:22px;font-weight:700;letter-spacing:1.5px;text-align:center;outline:none;transition:.15s;font-family:inherit}
@@ -225,7 +229,7 @@ footer{text-align:center;font-size:11px;color:var(--muted);margin-top:26px;line-
     <div class="setrow"><div><div class="t">学习方向</div><div class="d">英→中=看单词选中文；中→英=看中文选单词</div></div><div class="seg" id="setDir"><button data-d="both" class="on">双向</button><button data-d="e2c">英→中</button><button data-d="c2e">中→英</button></div></div>
     <div class="setrow"><div><div class="t">词库</div><div class="d">每个用户可单独选库：中考=译林9A+核心补充（563词）；四六级=CET4/6高频（300词）。切换后各自进度独立保存，互不影响；后续可随时增减体量或新增词库（考研/雅思等）</div></div><div class="seg" id="setDict"></div></div>
     <div class="setrow"><div><div class="t">练习形式</div><div class="d">选择=四选一识别；拼写=看中文写单词；混合=随机交替（推荐，最贴近考场）</div></div><div class="seg" id="setMode"><button data-m="mix">混合</button><button data-m="choice">选择</button><button data-m="spell">拼写</button></div></div>
-    <div class="setrow"><div><div class="t">每轮题数</div><div class="d">一次连续做多少题后结算</div></div><input type="number" id="setRound" min="5" max="100" value="20" style="width:70px"></div>
+    <div class="setrow"><div><div class="t">每轮题数</div><div class="d">一次连续做多少题后结算，默认20，可设 40 / 60（最大100）</div></div><input type="number" id="setRound" min="5" max="100" value="20" style="width:70px"></div>
     <div class="setrow"><div><div class="t">学习范围</div><div class="d">只背诵选中单元（单词本里勾选，留空=全部）</div></div><span id="setUnitInfo" style="font-size:12px;color:var(--muted)">全部单元</span></div>
   </div>
   <div class="set" id="shareSet" style="border-color:var(--primary)">
@@ -774,6 +778,30 @@ function buildSession(){
   // 今日新词额度（含手动加量）
   const quota=newQuota();
   q=q.concat(fresh.slice(0,quota));
+  // 题量回填：设了较大 round（如40/60）但当日额度内凑不满时，先用已学词回填，仍不够再用新词补足。
+  // 目的：让"每轮N题"设置真正生效，不被当日新词额度卡住。
+  if(mode==='normal'&&q.length<cfg.round){
+    const now=Date.now(),dirs=cfg.dir==='both'?['e2c','c2e']:[cfg.dir];
+    const seen=new Set(q.map(it=>it.w.key+'§'+it.dir));
+    const learned=[];
+    curWords().forEach(w=>{
+      if(filterFn&&!filterFn(w))return;
+      if(cfg.scope.length&&!cfg.scope.includes(w.unit))return;
+      dirs.forEach(dir=>{
+        const k=w.key+'§'+dir;if(seen.has(k))return;
+        const st=wstate(DB.current,w.key,dir);
+        if(st.last>0)learned.push({w,dir,st}); // 已学过的（含未到期）
+      });
+    });
+    shuffle(learned);
+    q=q.concat(learned.slice(0,cfg.round-q.length));
+  }
+  if(mode==='normal'&&q.length<cfg.round){
+    // 仍未满：用剩余新词补足（突破当日额度，但仅限用户主动设了大 round 的情形）
+    const used=new Set(q.map(it=>it.w.key+'§'+it.dir));
+    const more=fresh.filter(it=>!used.has(it.w.key+'§'+it.dir));
+    q=q.concat(more.slice(0,cfg.round-q.length));
+  }
   q.forEach(it=>{
     it.qtype=pickQType(it);
     if(mode==='spell')it.qtype='spell';                 // 拼写攻坚：强制拼写
@@ -836,10 +864,11 @@ function renderStudy(){
       '<div class="cloze-sen">'+sen+'</div>'+
       zhPeekHtml(tpl.zh)+'</div>'+
       '<div class="opts">'+opts.map((o,i)=>'<button class="opt" data-i="'+i+'"><span class="k">'+(i+1)+'</span>'+o+'</button>').join('')+'</div>'+
-      '<button class="unsure" id="unsureBtn">😕 不确信（也算错，纳入强化）</button>'+
+      '<div class="quickrow"><button class="familiar" id="familiarBtn">✅ 已熟练</button><button class="unsure" id="unsureBtn">😕 不确信</button></div>'+
       '<div class="fb" id="fb"></div>';
     document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>answer(+b.dataset.i,opts,item,false,''));
     document.getElementById('unsureBtn').onclick=()=>answer(-1,opts,item,true,'');
+    document.getElementById('familiarBtn').onclick=()=>markFamiliar(item);
     return;
   }
   // cloze：语境填空——给英文句子（目标词挖空），选/填回正确的词或短语
@@ -853,10 +882,11 @@ function renderStudy(){
         '<div class="cloze-sen">'+sen+'</div>'+
         zhPeekHtml(ex.zh)+'</div>'+
         '<div class="opts">'+opts.map((o,i)=>'<button class="opt" data-i="'+i+'"><span class="k">'+(i+1)+'</span>'+o+'</button>').join('')+'</div>'+
-        '<button class="unsure" id="unsureBtn">😕 不确信（也算错，纳入强化）</button>'+
+        '<div class="quickrow"><button class="familiar" id="familiarBtn">✅ 已熟练</button><button class="unsure" id="unsureBtn">😕 不确信</button></div>'+
         '<div class="fb" id="fb"></div>';
       document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>answer(+b.dataset.i,opts,item,false,''));
       document.getElementById('unsureBtn').onclick=()=>answer(-1,opts,item,true,'');
+      document.getElementById('familiarBtn').onclick=()=>markFamiliar(item);
       return;
     }
     // 例句数据缺失时降级为普通选择题
@@ -870,10 +900,11 @@ function renderStudy(){
       '<div class="q"><div class="dir">'+sub+'</div><div class="word">'+qText+'</div>'+
       (dir==='e2c'?'<div class="hint">'+item.w.pos+' · 请选择正确的中文释义</div>':'<div class="hint">请选择对应的英文单词</div>')+'</div>'+
       '<div class="opts">'+opts.map((o,i)=>'<button class="opt" data-i="'+i+'"><span class="k">'+(i+1)+'</span>'+o+'</button>').join('')+'</div>'+
-      '<button class="unsure" id="unsureBtn">😕 不确信（也算错，纳入强化）</button>'+
+      '<div class="quickrow"><button class="familiar" id="familiarBtn">✅ 已熟练</button><button class="unsure" id="unsureBtn">😕 不确信</button></div>'+
       '<div class="fb" id="fb"></div>';
     document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>answer(+b.dataset.i,opts,item,false,''));
     document.getElementById('unsureBtn').onclick=()=>answer(-1,opts,item,true,'');
+    document.getElementById('familiarBtn').onclick=()=>markFamiliar(item);
     return;
   }
   // spell：主动产出（看中文拼英文）
@@ -884,12 +915,13 @@ function renderStudy(){
     '<div class="q"><div class="dir">'+sub+'</div><div class="word">'+w.zh+'</div>'+
     '<div class="hint">'+w.pos+' · 首字母 '+hintLetter+' · 共 '+letters+' 个字母</div></div>'+
     '<div class="spellwrap"><input class="spellin" id="spellInput" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="输入英文后回车">'+
-    '<div class="spellrow"><button class="btn" id="unknowBtn">🤷 不知道（算错，强化）</button><button class="btn primary" id="submitBtn">提交 ✓</button></div></div>'+
+    '<div class="spellrow"><button class="btn" id="familiarBtn">✅ 已熟练</button><button class="btn" id="unknowBtn">🤷 不知道</button><button class="btn primary" id="submitBtn">提交 ✓</button></div></div>'+
     '<div class="fb" id="fb"></div>';
   const inp=document.getElementById('spellInput');
   const submitSpell=()=>{const v=inp.value.trim();if(v)answer(-1,null,item,false,v);else document.getElementById('unknowBtn').click();};
   document.getElementById('submitBtn').onclick=submitSpell;
   document.getElementById('unknowBtn').onclick=()=>answer(-1,null,item,true,'');
+  document.getElementById('familiarBtn').onclick=()=>markFamiliar(item);
   inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(!SESSION.answered)submitSpell();}});
   setTimeout(()=>inp.focus(),60);
 }
@@ -957,6 +989,36 @@ function answer(i,opts,item,unsure,typed){
   }
   fb.innerHTML=msg+ansLine+extra+
     '<div style="font-size:12px;opacity:.8;margin-top:3px">下次复习：'+fmtDue(nst.due)+'　·　记忆阶段 '+nst.stage+'/'+MAX_STAGE+'</div>';
+  const btn=document.createElement('button');btn.className='nextbtn';btn.textContent=SESSION.idx+1>=SESSION.queue.length?'查看结果 →':'下一题 →';
+  btn.onclick=()=>{SESSION.idx++;renderStudy();};
+  fb.appendChild(btn);
+  saveDB();
+}
+// 已熟练：一步推到满阶（60天后复习），移出错词本。不点则走原 schedule 记忆曲线。
+function markFamiliar(item){
+  if(SESSION.answered)return;SESSION.answered=true;
+  const now=Date.now();
+  const old=wstate(DB.current,item.w.key,item.dir);
+  const isNew=old.last===0;
+  const nst=Object.assign(blankState(),old);
+  nst.stage=MAX_STAGE;                          // 直接满阶
+  nst.interval=INTERVALS[MAX_STAGE];            // 60天
+  nst.due=now+INTERVALS[MAX_STAGE]*60000;
+  nst.reps=Math.max(3,nst.reps);                // 视为已掌握（连对3次等价）
+  nst.wrong=false;                              // 移出错词本
+  nst.last=now;
+  setWstate(DB.current,item.w.key,item.dir,nst);
+  logReview(true);                              // 计入统计为正确
+  if(isNew){const d=U().daily[todayStr()];if(d)d.n++;}
+  SESSION.done++;SESSION.correct++;
+  // 冻结所有作答控件
+  document.querySelectorAll('.opt').forEach(b=>b.disabled=true);
+  ['unsureBtn','familiarBtn','unknowBtn','submitBtn'].forEach(id=>{const el=document.getElementById(id);if(el)el.disabled=true;});
+  const inp=document.getElementById('spellInput');if(inp)inp.disabled=true;
+  const fb=document.getElementById('fb');
+  fb.className='fb show ok';
+  fb.innerHTML='<div class="ans">✅ 已标记为熟练</div>'+item.w.en+'　'+item.w.zh+
+    '<div style="font-size:12px;opacity:.8;margin-top:3px">已移出错词本　·　下次复习：'+fmtDue(nst.due)+'　·　记忆阶段 '+nst.stage+'/'+MAX_STAGE+'</div>';
   const btn=document.createElement('button');btn.className='nextbtn';btn.textContent=SESSION.idx+1>=SESSION.queue.length?'查看结果 →':'下一题 →';
   btn.onclick=()=>{SESSION.idx++;renderStudy();};
   fb.appendChild(btn);
@@ -1116,7 +1178,7 @@ document.getElementById('themeBtn').onclick=()=>{
   try{localStorage.setItem('vocab9a_theme',nxt);}catch(e){}
 };
 document.getElementById('setNew').onchange=e=>{U().settings.newPerDay=Math.max(0,+e.target.value||0);saveDB();renderPlan();};
-document.getElementById('setRound').onchange=e=>{U().settings.round=Math.max(5,+e.target.value||20);saveDB();};
+document.getElementById('setRound').onchange=e=>{U().settings.round=Math.max(5,+e.target.value||20);saveDB();SESSION={queue:[],idx:0};buildSession();};
 document.querySelectorAll('#setDir button').forEach(b=>b.onclick=()=>{
   U().settings.dir=b.dataset.d;saveDB();renderSetting();SESSION={queue:[],idx:0};buildSession();
 });
@@ -1273,6 +1335,7 @@ document.addEventListener('keydown',e=>{
   if(document.getElementById('mask').classList.contains('on')){if(e.key==='Enter')document.getElementById('modalOk').click();return;}
   if(!document.getElementById('v-study').classList.contains('on')||SESSION.answered)return;
   if(e.key==='0'||e.key==='Backspace'){const u=document.getElementById('unsureBtn');if(u&&!u.disabled){e.preventDefault();u.click();}return;}
+  if(e.key==='f'||e.key==='F'){const f=document.getElementById('familiarBtn');if(f&&!f.disabled){e.preventDefault();f.click();}return;}
   const n=+e.key;if(n>=1&&n<=4){const b=document.querySelectorAll('.opt')[n-1];if(b)b.click();}
 });
 try{const th=localStorage.getItem('vocab9a_theme');if(th){document.documentElement.setAttribute('data-theme',th);document.getElementById('themeBtn').textContent=th==='dark'?'☀️':'🌙';}}catch(e){}
@@ -1288,7 +1351,7 @@ if(typeof bkAutoRestore==='function')bkAutoRestore().then(()=>bkCheckOnLoad()).c
 else bkCheckOnLoad();
 
 /* 测试钩子 */
-window.__VOCAB__={WORDS:curWords,WORDS_BY_DICT,DICT_IDS,INTERVALS,schedule,buildOptions,scanPool,blankState,pickQType,normWord,normKey,lev,migrateDB,dvFilter,THEMES,themeOf,confuseMap,DV_MODES,buildSession,newQuota,addExtra,getSession:()=>SESSION,getDB:()=>DB,setUser:k=>{DB.current=k;saveDB();refreshAll();},bkPayload,bkWrite,bkCheckOnLoad,bkAutoRestore,bkGetSnap,bkSetSnap,bkSetStatus,getBkStatus:()=>bkStatus,buildShareText,shareOrCopy,memoryFingerprint,EXAMPLES,AFFIXES,ROOTS,TRANSFORMS,TF_KEYS,exampleOf,rootParts,hasExample,hasRoot,scanTransformPool,transformItem,transformOptions,restoreText:t=>{const p=JSON.parse(t);DB=migrateDB(p.data&&p.data.users?p.data:p);saveDB();refreshAll();return Object.keys(DB.users).length;}};
+window.__VOCAB__={WORDS:curWords,WORDS_BY_DICT,DICT_IDS,INTERVALS,schedule,markFamiliar,buildOptions,scanPool,blankState,pickQType,normWord,normKey,lev,migrateDB,dvFilter,THEMES,themeOf,confuseMap,DV_MODES,buildSession,newQuota,addExtra,getSession:()=>SESSION,getDB:()=>DB,setUser:k=>{DB.current=k;saveDB();refreshAll();},bkPayload,bkWrite,bkCheckOnLoad,bkAutoRestore,bkGetSnap,bkSetSnap,bkSetStatus,getBkStatus:()=>bkStatus,buildShareText,shareOrCopy,memoryFingerprint,EXAMPLES,AFFIXES,ROOTS,TRANSFORMS,TF_KEYS,exampleOf,rootParts,hasExample,hasRoot,scanTransformPool,transformItem,transformOptions,restoreText:t=>{const p=JSON.parse(t);DB=migrateDB(p.data&&p.data.users?p.data:p);saveDB();refreshAll();return Object.keys(DB.users).length;}};
 </script>
 </body>
 </html>
