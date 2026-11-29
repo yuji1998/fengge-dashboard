@@ -578,7 +578,13 @@ function updateBackupTip(){
   if(!tip||!txt)return;
   if(tbtn)tbtn.textContent=(bkStatus==='needperm'||bkStatus==='failed')?'立即恢复':'去备份'; // 先恢复按钮文字，再判断隐藏
   tip.style.borderColor=(bkStatus==='needperm'||bkStatus==='failed')?'var(--danger)':'';
-  try{if(localStorage.getItem(BK_TIPHIDE)==='1'&&bkStatus==='ok'){tip.style.display='none';return;}}catch(e){}
+  try{
+    // 用户点过 × 后：建议类提示(nohandle/未绑定/未写入)永久安静——进度本身有三重自动保险，不打扰；
+    // 只有 danger 级（权限失效/写入失败）才强制重新弹出报警
+    const hidden=localStorage.getItem(BK_TIPHIDE)==='1';
+    const danger=(bkStatus==='needperm'||bkStatus==='failed');
+    if(hidden&&!danger){tip.style.display='none';return;}
+  }catch(e){}
   const bound=(localStorage.getItem(BK_BOUND)==='1');
   const last=+(localStorage.getItem(BK_LAST)||0);
   const days=last?Math.floor((Date.now()-last)/86400000):null;
