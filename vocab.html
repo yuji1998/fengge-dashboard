@@ -136,6 +136,9 @@ select,input[type=number]{border:1px solid var(--line);background:var(--card2);c
 .uchip .x{color:var(--danger);font-weight:800;margin-left:2px}
 .btn{border:1px solid var(--line);background:var(--card2);color:var(--text);border-radius:9px;padding:9px 15px;font-size:13px;font-weight:700;cursor:pointer}
 .btn.primary{background:var(--primary);color:#fff;border-color:var(--primary)}
+.btn:disabled,.familiar:disabled,.unsure:disabled{opacity:.45;cursor:not-allowed}
+.browser-tip{background:var(--warn-bg,#fff7ed);border:1px solid var(--warn);border-radius:9px;padding:10px 12px;font-size:12px;color:var(--text);line-height:1.7;margin-bottom:10px}
+.browser-tip b{color:var(--warn)}
 .btn.danger{color:var(--danger)}
 /* modal */
 .mask{position:fixed;inset:0;background:rgba(15,23,42,.5);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
@@ -241,6 +244,7 @@ footer{text-align:center;font-size:11px;color:var(--muted);margin-top:26px;line-
   <div class="set" id="backupSet">
     <h3>💾 本地备份与恢复（防丢失）</h3>
     <div class="hintbox" style="margin-bottom:10px">✅ <b>三重自动保险已在运行（手机端同样生效）</b>：进度同时存 localStorage 主记录、镜像、IndexedDB 快照三份；只要有一份在，打开页面就会自动找回，程序更新也不动进度。<br>只有<b>手动"清除网站数据/换设备"</b>会把三份一起清掉——这种情况请用下面的「下载 JSON」备份、「选择文件恢复」还原。</div>
+    <div class="browser-tip" id="browserTip"></div>
     <div class="setrow"><div><div class="t">自动备份到本地文件</div><div class="d" id="bindDesc">桌面 Chrome / Edge 可绑定一个本地文件，每次学习后自动写入磁盘，清缓存也不丢</div></div><button class="btn primary" id="bindBtn">绑定文件</button></div>
     <div class="setrow"><div><div class="t">备份状态</div><div class="d" id="backupStatus">尚未备份</div></div><button class="btn" id="nowBtn">立即备份</button><button class="btn" id="checkBtn" style="margin-left:6px">自检</button></div>
     <div class="setrow"><div><div class="t">下载备份文件</div><div class="d">所有浏览器可用，建议定期下载存到网盘/U盘</div></div><button class="btn" id="exportBtn">下载 JSON</button></div>
@@ -507,7 +511,7 @@ async function bkCheckOnLoad(){
   updateBackupStatus();
 }
 async function bkBind(){
-  if(!window.showSaveFilePicker){alert('当前浏览器不支持自动写入本地文件。请用「下载 JSON」定期备份，存到网盘或U盘。');return;}
+  if(!window.showSaveFilePicker){alert('当前浏览器（飞书/微信/手机内置）不支持绑定本地文件。\n请改用上方「📤 分享 / 备份」发给龙虾存档，或「下载 JSON」存网盘。');return;}
   try{
     const h=await window.showSaveFilePicker({suggestedName:'背单词进度备份.json',types:[{description:'JSON 备份文件',accept:{'application/json':['.json']}}]});
     await bkSetHandle(h);
@@ -516,6 +520,15 @@ async function bkBind(){
     updateBackupStatus();
     alert(r.ok?('已绑定 '+h.name+'\n以后每次学习后会自动写入这个文件，清浏览器缓存也不会丢。'):('已选择文件，但首次写入失败：'+r.reason+'\n请用「立即备份」重试。'));
   }catch(e){if(e&&e.name!=='AbortError')alert('绑定失败：'+(e.message||e));}
+}
+function updateBrowserTip(supported,bound){
+  const el=document.getElementById('browserTip');if(!el)return;
+  if(supported||bound){el.style.display='none';el.innerHTML='';return;}
+  el.style.display='block';
+  el.innerHTML='<b>⚠️ 检测到当前浏览器不支持「绑定本地文件」</b>（飞书 / 微信 / 手机内置浏览器都这样，不是故障）。'
+    +'你的进度仍在自动保存，不会丢；但要把进度"拿到手"存档，请用这两种方式：<br>'
+    +'① <b>下方「📤 分享 / 备份」</b>——发飞书给龙虾，核对指纹后帮你存到电脑（推荐）；'
+    +'② <b>「下载 JSON」</b>——存到手机文件/网盘。<br>要自动写盘，请用<b>电脑 Edge 浏览器</b>打开本页。';
 }
 async function updateBackupStatus(){
   const desc=document.getElementById('bindDesc'),st=document.getElementById('backupStatus'),btn=document.getElementById('bindBtn');
@@ -542,10 +555,20 @@ async function updateBackupStatus(){
     }
     try{localStorage.setItem(BK_BOUND,'1');}catch(e){}
   }else{
-    desc.textContent=supported?'桌面 Chrome / Edge 可绑定一个本地文件，每次学习后自动写入磁盘，清缓存也不丢':'当前浏览器不支持自动写入本地文件，请用「下载 JSON」定期备份后存到网盘/U盘';
     btn.textContent='绑定文件';
-    st.style.color='';st.textContent='未绑定自动备份 — 请下载 JSON 手动保存';
+    if(!supported){
+      // 飞书/手机等内置浏览器：明确告知此路不通，禁用按钮并引导到能用的备份方式
+      btn.disabled=true;btn.textContent='此浏览器不可用';
+      desc.textContent='❌ 当前浏览器（飞书/微信/手机内置）不支持绑定本地文件，这条路用不了';
+      st.style.color='var(--warn)';st.style.fontWeight='600';
+      st.textContent='请用下方「📤 分享 / 备份」发给龙虾存档，或「下载 JSON」';
+    }else{
+      btn.disabled=false;
+      desc.textContent='桌面 Chrome / Edge 可绑定一个本地文件，每次学习后自动写入磁盘，清缓存也不丢';
+      st.style.color='';st.textContent='未绑定自动备份 — 请下载 JSON 手动保存';
+    }
   }
+  updateBrowserTip(supported,!!h);
   updateBackupTip();
 }
 function updateBackupTip(){
