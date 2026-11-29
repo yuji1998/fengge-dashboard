@@ -238,7 +238,8 @@ footer{text-align:center;font-size:11px;color:var(--muted);margin-top:26px;line-
   <div class="set" id="shareSet" style="border-color:var(--primary)">
     <h3>📤 手机备份就靠这个（发给龙虾存档）</h3>
     <div class="hintbox" style="margin-bottom:10px">📱 <b>手机端备份就用下面按钮</b>：手机飞书/浏览器没有"保存到文件"功能，进度自动存在浏览器里看不到；点「分享」把进度发给龙虾，我核对后帮你存到电脑本地，才算真正落袋。<br>电脑上则会调起系统分享或复制到剪贴板，粘贴发我即可。报告带<b>备份指纹</b>，发我后我一眼核对数据是否完整。<b>进度仍只存你本机</b>，分享是手动触发，不上传任何服务器。</div>
-    <div class="setrow"><div><div class="t">一键备份 / 分享进度</div><div class="d" id="shareDesc">生成报告：已学词数、记忆阶段、薄弱词 + 备份指纹 + 完整数据</div></div><button class="btn primary" id="shareBtn">📤 备份 / 分享</button></div>
+    <div class="setrow"><div><div class="t">📎 发备份文件（最稳，推荐）</div><div class="d" id="fileShareDesc">把完整进度作为 .json 文件发给龙虾——文件不受字数限制、不会截断。手机上优先用这个</div></div><button class="btn primary" id="fileShareBtn">📎 发文件</button></div>
+    <div class="setrow"><div><div class="t">一键备份 / 分享进度</div><div class="d" id="shareDesc">生成报告：已学词数、记忆阶段、薄弱词 + 备份指纹 + 完整数据（字数多可能被截断，优先用发文件）</div></div><button class="btn" id="shareBtn">📤 备份 / 分享</button></div>
     <div class="setrow"><div><div class="t">只复制文字摘要</div><div class="d">不附完整数据，只要看得懂的统计摘要（发我后又想看图用）</div></div><button class="btn" id="shareTextBtn">复制摘要</button></div>
   </div>
   <div class="set" id="backupSet">
@@ -1235,7 +1236,14 @@ function buildShareText(withData){
   L.push('工具：即单词（多词库·独立进度）');
   L.push('备份指纹：'+memoryFingerprint()+'　(龙虾据此核对数据完整性)');
   L.push('用户数：'+Object.keys(DB.users).length+'　|　数据版本：v2');
-  L.push('');
+  // 数据段前置：飞书文字消息有字数上限，截断时先截末尾。把完整数据放最前，
+  // 即使摘要被截掉，数据也能保住（龙虾只认 { 开头到结尾的 JSON）。
+  if(withData){
+    L.push('====== 完整数据（在最前，防截断）======');
+    L.push(JSON.stringify(bkPayload()));
+    L.push('====== 数据结束 ======');
+    L.push('');
+  }
   Object.keys(DB.users).forEach((k,i)=>{
     const u=DB.users[k];
     const dict=(u.settings&&DICTS_RAW[u.settings.dict])?DICTS_RAW[u.settings.dict].name:(u.settings&&u.settings.dict||'默认');
@@ -1270,10 +1278,6 @@ function buildShareText(withData){
     if(weak.length)L.push('   薄弱词（前15）：'+weak.slice(0,15).join('、'));
     L.push('');
   });
-  if(withData){
-    L.push('====== 完整数据（龙虾解析用，可原样恢复）======');
-    L.push(JSON.stringify(bkPayload()));
-  }
   return L.join('\n');
 }
 async function shareOrCopy(text){
@@ -1290,8 +1294,45 @@ async function shareOrCopy(text){
     document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();return 'copied';
   }catch(e){return 'failed';}
 }
+// 📎 发备份文件：用 Web Share API 把完整 JSON 作为文件分享，绕过文字字数上限（最稳）
+async function shareBackupFile(){
+  const payload=JSON.stringify(bkPayload(),null,1);
+  const name='背单词进度备份_'+todayStr()+'_'+memoryFingerprint().slice(0,8)+'.json';
+  const file=new File([payload],name,{type:'application/json'});
+  const desc=document.getElementById('fileShareDesc');
+  // 优先：系统分享文件（手机可直接选飞书/微信，文件不截断）
+  if(navigator.share&&navigator.canShare){
+    try{
+      if(navigator.canShare({files:[file]})){
+        await navigator.share({files:[file],title:'背单词进度备份',text:'背单词进度备份 '+memoryFingerprint()+'（文件完整，请龙虾核对存档）'});
+        if(desc)desc.textContent='✓ 已调起分享——选飞书发给龙虾，我核对文件里的指纹后存档';
+        return 'shared';
+      }
+    }catch(e){if(e&&e.name==='AbortError')return 'abort';}
+  }
+  // 兜底：下载文件（桌面浏览器），用户手动发
+  try{
+    const blob=new Blob([payload],{type:'application/json;charset=utf-8'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
+    document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);
+    if(desc)desc.textContent='✓ 已下载文件 '+name+'——把这个文件发飞书给龙虾存档';
+    alert('已下载完整备份文件：'+name+'\n把这个文件发到飞书给龙虾，我核对指纹后存到电脑。\n（文件传输不受字数限制，不会截断）');
+    return 'downloaded';
+  }catch(e){alert('文件分享失败：'+e.message+'。请用「下载 JSON」。');return 'failed';}
+}
+document.getElementById('fileShareBtn').onclick=()=>shareBackupFile();
 document.getElementById('shareBtn').onclick=async()=>{
-  const stamp=todayStr();
+  // 优先发文件（不截断）；不支持文件分享时才退回文字
+  if(navigator.share&&navigator.canShare){
+    try{
+      const payload=JSON.stringify(bkPayload(),null,1);
+      const file=new File([payload],'背单词进度备份_'+todayStr()+'_'+memoryFingerprint().slice(0,8)+'.json',{type:'application/json'});
+      if(navigator.canShare({files:[file]})){
+        await navigator.share({files:[file],title:'背单词进度备份',text:'进度备份 '+memoryFingerprint()+'（文件完整不截断）'});
+        document.getElementById('shareDesc').textContent='✓ 已发文件——选飞书给龙虾存档';return;
+      }
+    }catch(e){if(e&&e.name==='AbortError')return;}
+  }
   const r=await shareOrCopy(buildShareText(true));
   if(r==='shared'){document.getElementById('shareDesc').textContent='✓ 已调起分享——选飞书发给龙虾，我核对指纹后帮你存档';}
   else if(r==='copied'){alert('✅ 备份数据已复制到剪贴板（含指纹+完整数据）！\n去飞书粘贴发给龙虾，我核对指纹后帮你存到电脑，完成备份。');document.getElementById('shareDesc').textContent='✓ 已复制，去飞书粘贴发龙虾存档';}
@@ -1376,7 +1417,7 @@ if(typeof bkAutoRestore==='function')bkAutoRestore().then(()=>bkCheckOnLoad()).c
 else bkCheckOnLoad();
 
 /* 测试钩子 */
-window.__VOCAB__={WORDS:curWords,WORDS_BY_DICT,DICT_IDS,INTERVALS,schedule,markFamiliar,buildOptions,scanPool,blankState,pickQType,normWord,normKey,lev,migrateDB,dvFilter,THEMES,themeOf,confuseMap,DV_MODES,buildSession,newQuota,addExtra,getSession:()=>SESSION,getDB:()=>DB,setUser:k=>{DB.current=k;saveDB();refreshAll();},bkPayload,bkWrite,bkCheckOnLoad,bkAutoRestore,bkGetSnap,bkSetSnap,bkSetStatus,getBkStatus:()=>bkStatus,buildShareText,shareOrCopy,memoryFingerprint,EXAMPLES,AFFIXES,ROOTS,TRANSFORMS,TF_KEYS,exampleOf,rootParts,hasExample,hasRoot,scanTransformPool,transformItem,transformOptions,restoreText:t=>{const p=JSON.parse(t);DB=migrateDB(p.data&&p.data.users?p.data:p);saveDB();refreshAll();return Object.keys(DB.users).length;}};
+window.__VOCAB__={WORDS:curWords,WORDS_BY_DICT,DICT_IDS,INTERVALS,schedule,markFamiliar,buildOptions,scanPool,blankState,pickQType,normWord,normKey,lev,migrateDB,dvFilter,THEMES,themeOf,confuseMap,DV_MODES,buildSession,newQuota,addExtra,getSession:()=>SESSION,getDB:()=>DB,setUser:k=>{DB.current=k;saveDB();refreshAll();},bkPayload,bkWrite,bkCheckOnLoad,bkAutoRestore,bkGetSnap,bkSetSnap,bkSetStatus,getBkStatus:()=>bkStatus,buildShareText,shareOrCopy,memoryFingerprint,EXAMPLES,AFFIXES,ROOTS,TRANSFORMS,TF_KEYS,exampleOf,rootParts,hasExample,hasRoot,scanTransformPool,transformItem,transformOptions,restoreText:t=>{let s=String(t||'').trim();const a=s.indexOf('{"meta"');if(a>=0){const en=s.indexOf('====== 数据结束 ======',a);s=(en>a?s.slice(a,en):s.slice(a)).trim();}const p=JSON.parse(s);DB=migrateDB(p.data&&p.data.users?p.data:p);saveDB();refreshAll();return Object.keys(DB.users).length;}};
 </script>
 </body>
 </html>
