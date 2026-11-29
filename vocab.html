@@ -1042,11 +1042,16 @@ function markFamiliar(item){
   const inp=document.getElementById('spellInput');if(inp)inp.disabled=true;
   const fb=document.getElementById('fb');
   fb.className='fb show ok';
-  fb.innerHTML='<div class="ans">✅ 已标记为熟练</div>'+item.w.en+'　'+item.w.zh+
+  fb.innerHTML='<div class="ans">✅ 已标记为熟练，自动进入下一题</div>'+item.w.en+'　'+item.w.zh+
     '<div style="font-size:12px;opacity:.8;margin-top:3px">已移出错词本　·　下次复习：'+fmtDue(nst.due)+'　·　记忆阶段 '+nst.stage+'/'+MAX_STAGE+'</div>';
-  const btn=document.createElement('button');btn.className='nextbtn';btn.textContent=SESSION.idx+1>=SESSION.queue.length?'查看结果 →':'下一题 →';
+  const btn=document.createElement('button');btn.className='nextbtn';btn.textContent=SESSION.idx+1>=SESSION.queue.length?'查看结果 →':'立即下一题 →';
   btn.onclick=()=>{SESSION.idx++;renderStudy();};
   fb.appendChild(btn);
+  // 自动跳题：0.8s 反馈后自动下一题（最后一题则进结果页）；手动点击过则不重复跳
+  const idxAtMark=SESSION.idx;
+  setTimeout(()=>{
+    if(SESSION.idx===idxAtMark&&SESSION.answered){SESSION.idx++;renderStudy();}
+  },800);
   saveDB();
 }
 function fmtDue(ts){const m=Math.round((ts-Date.now())/60000);if(m<1)return '马上';if(m<60)return m+' 分钟后';if(m<1440)return Math.round(m/60)+' 小时后';return Math.round(m/1440)+' 天后';}
