@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>背单词引擎 · 多词库</title>
-<script src="vocab_words.js?v=20261123a"></script>
+<script src="vocab_words.js?v=20261208a"></script>
 <script src="vocab_examples.js?v=20261124a"></script>
 <script src="vocab_roots.js?v=20261124a"></script>
 <script src="vocab_transforms.js?v=20261125a"></script>
@@ -230,7 +230,7 @@ footer{text-align:center;font-size:11px;color:var(--muted);margin-top:26px;line-
     <h3>⚙️ 学习参数</h3>
     <div class="setrow"><div><div class="t">每日新词数</div><div class="d">每天自动投放的新词额度；一轮学完后可在结束页点「加量」继续往下背，不受此限制</div></div><input type="number" id="setNew" min="0" max="100" value="20" style="width:70px"></div>
     <div class="setrow"><div><div class="t">学习方向</div><div class="d">英→中=看单词选中文；中→英=看中文选单词</div></div><div class="seg" id="setDir"><button data-d="both" class="on">双向</button><button data-d="e2c">英→中</button><button data-d="c2e">中→英</button></div></div>
-    <div class="setrow"><div><div class="t">词库</div><div class="d">每个用户可单独选库：中考=译林9A+核心补充（563词）；四六级=CET4/6高频（300词）。切换后各自进度独立保存，互不影响；后续可随时增减体量或新增词库（考研/雅思等）</div></div><div class="seg" id="setDict"></div></div>
+    <div class="setrow"><div><div class="t">词库</div><div class="d">每个用户可单独选库：中考=译林9A+核心补充（563词）；中考拓展=高频主题词（759词·10单元）；四六级=CET4/6高频（300词）。切换后各自进度独立保存，互不影响；后续可随时增减体量或新增词库（考研/雅思等）</div></div><div class="seg" id="setDict"></div></div>
     <div class="setrow"><div><div class="t">练习形式</div><div class="d">选择=四选一识别；拼写=看中文写单词；混合=随机交替（推荐，最贴近考场）</div></div><div class="seg" id="setMode"><button data-m="mix">混合</button><button data-m="choice">选择</button><button data-m="spell">拼写</button></div></div>
     <div class="setrow"><div><div class="t">每轮题数</div><div class="d">一次连续做多少题后结算，默认20，可设 40 / 60（最大100）</div></div><input type="number" id="setRound" min="5" max="100" value="20" style="width:70px"></div>
     <div class="setrow"><div><div class="t">学习范围</div><div class="d">只背诵选中单元（单词本里勾选，留空=全部）</div></div><span id="setUnitInfo" style="font-size:12px;color:var(--muted)">全部单元</span></div>
