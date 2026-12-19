@@ -3,7 +3,7 @@
  * 口径：weekly 为周报住宅口径(全市六区)；daily 为公众号单日播报。两者口径不同，勿混算。
  */
 window.SUZHOU_PROPERTY = {
-  "updated_at": "2026-11-23 11:22",
+  "updated_at": "2026-12-14 09:05",
   "note": "weekly=网易楼市周报(住宅/全市口径，含环比同比)；daily=苏州楼市公众号单日播报。两套口径不同，去化周期基于单日新房估算，仅供参考。",
   "daily": {
     "date": "2026-10-12",
@@ -115,9 +115,51 @@ window.SUZHOU_PROPERTY = {
       "new_area": 6.09,
       "second_hand": 1468.0,
       "second_qoq": 3.45,
-      "second_yoy": 36.30,
+      "second_yoy": 36.3,
       "second_avg": 210.0,
       "second_area": 16.29,
+      "source": "网易楼市周报"
+    },
+    {
+      "week": "第48周(11/23-11/29)",
+      "new_home": 508.0,
+      "new_qoq": 56.79,
+      "new_yoy": 114.35,
+      "new_avg": 73.0,
+      "new_area": 6.48,
+      "second_hand": 1175.0,
+      "second_qoq": -4.55,
+      "second_yoy": 39.88,
+      "second_avg": 168.0,
+      "second_area": 12.85,
+      "source": "网易楼市周报"
+    },
+    {
+      "week": "第49周(11/30-12/06)",
+      "new_home": 314.0,
+      "new_qoq": 37.12,
+      "new_yoy": -45.01,
+      "new_avg": 45.0,
+      "new_area": 4.57,
+      "second_hand": 1291.0,
+      "second_qoq": -5.42,
+      "second_yoy": 57.44,
+      "second_avg": 185.0,
+      "second_area": 14.93,
+      "source": "网易楼市周报"
+    },
+    {
+      "week": "第50周(09/07-09/13)",
+      "new_home": 508.0,
+      "new_qoq": 56.79,
+      "new_yoy": 114.35,
+      "new_avg": 73.0,
+      "new_area": 6.48,
+      "second_hand": 1175.0,
+      "second_qoq": -4.55,
+      "second_yoy": 39.88,
+      "second_avg": 168.0,
+      "second_area": 12.85,
       "source": "网易楼市周报"
     }
   ]
