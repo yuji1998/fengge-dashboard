@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>背单词引擎 · 多词库</title>
-<script src="vocab_words.js?v=20261208a"></script>
+<script src="vocab_words.js?v=20261222a"></script>
 <script src="vocab_examples.js?v=20261124a"></script>
 <script src="vocab_roots.js?v=20261124a"></script>
 <script src="vocab_transforms.js?v=20261125a"></script>
@@ -255,7 +255,7 @@ footer{text-align:center;font-size:11px;color:var(--muted);margin-top:26px;line-
   </div>
 </div>
 
-<footer>词库：中考（译林9A Unit1-8+高频核心补充 563词）· 四六级（CET4/6 高频 300词）· 独立文件动态维护，增减词不影响已有进度<br>练习形式：🔘 选择 · ✍️ 拼写 · 💬 语境填空（混合随机交替，主动回忆对抗遗忘）<br>巩固维度：🎯中考冲刺（词形变换） / 词性 / 短语 / 语境例句 / 词根词族 / 拼写 / 易混 / 主题 · 例句/词根/词形数据外置可随时扩充<br>多用户：每人可单独选词库，进度独立保存 · <span id="vocabInfo">—</span><br>记忆算法：艾宾浩斯间隔重复 + 遗忘曲线降阶 · 进度存本机，可绑定本地文件自动备份或下载 JSON 长期保存</footer>
+<footer>词库：中考（译林9A Unit1-9+核心补充 563词）· 中考拓展（高频主题词 10单元 759词）· 四六级（CET4/6 高频 300词）· 独立文件动态维护，增减词不影响已有进度<br>练习形式：🔘 选择 · ✍️ 拼写 · 💬 语境填空（混合随机交替，主动回忆对抗遗忘）<br>巩固维度：🎯中考冲刺（词形变换） / 词性 / 短语 / 语境例句 / 词根词族 / 拼写 / 易混 / 主题 · 例句/词根/词形数据外置可随时扩充<br>多用户：每人可单独选词库，进度独立保存 · <span id="vocabInfo">—</span><br>记忆算法：艾宾浩斯间隔重复 + 遗忘曲线降阶 · 进度存本机，可绑定本地文件自动备份或下载 JSON 长期保存</footer>
 </div>
 
 <div class="mask" id="mask"><div class="modal"><h3 id="modalTitle">新增用户</h3><input id="modalInput" placeholder="输入名字，如：朱陈昕" maxlength="12"><div class="row"><button class="btn" id="modalCancel">取消</button><button class="btn primary" id="modalOk">确定</button></div></div></div>
@@ -1165,7 +1165,8 @@ function renderSetting(){
   document.querySelectorAll('#setMode button').forEach(b=>b.classList.toggle('on',b.dataset.m===(u.settings.mode||'mix')));
   // 词库切换按钮（每个用户独立选库，进度互不影响）
   const ds=document.getElementById('setDict');
-  ds.innerHTML=DICT_IDS.map(k=>'<button data-dict="'+k+'" title="'+WORDS_BY_DICT[k].length+'词">'+DICTS_RAW[k].name.replace('大学英语','四六').replace(' · 译林9A+核心补充','')+'</button>').join('');
+  const shortName=n=>n.replace('大学英语四六级','四六级').replace('中考 · 译林9A+核心补充','中考').replace('中考高频 · 拓展','中考拓展');
+  ds.innerHTML=DICT_IDS.map(k=>'<button data-dict="'+k+'" title="'+WORDS_BY_DICT[k].length+'词">'+shortName(DICTS_RAW[k].name)+'</button>').join('');
   ds.querySelectorAll('button').forEach(b=>{
     b.classList.toggle('on',b.dataset.dict===curDict());
     b.onclick=()=>{
