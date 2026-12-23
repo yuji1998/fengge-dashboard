@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>背单词引擎 · 多词库</title>
-<script src="vocab_words.js?v=20261222a"></script>
+<script src="vocab_words.js?v=20261223a"></script>
 <script src="vocab_examples.js?v=20261124a"></script>
 <script src="vocab_roots.js?v=20261124a"></script>
 <script src="vocab_transforms.js?v=20261125a"></script>
@@ -230,7 +230,7 @@ footer{text-align:center;font-size:11px;color:var(--muted);margin-top:26px;line-
     <h3>⚙️ 学习参数</h3>
     <div class="setrow"><div><div class="t">每日新词数</div><div class="d">每天自动投放的新词额度；一轮学完后可在结束页点「加量」继续往下背，不受此限制</div></div><input type="number" id="setNew" min="0" max="100" value="20" style="width:70px"></div>
     <div class="setrow"><div><div class="t">学习方向</div><div class="d">英→中=看单词选中文；中→英=看中文选单词</div></div><div class="seg" id="setDir"><button data-d="both" class="on">双向</button><button data-d="e2c">英→中</button><button data-d="c2e">中→英</button></div></div>
-    <div class="setrow"><div><div class="t">词库</div><div class="d">每个用户可单独选库：中考=译林9A+核心补充（563词）；中考拓展=高频主题词（759词·10单元）；四六级=CET4/6高频（300词）。切换后各自进度独立保存，互不影响；后续可随时增减体量或新增词库（考研/雅思等）</div></div><div class="seg" id="setDict"></div></div>
+    <div class="setrow"><div><div class="t">词库</div><div class="d">每个用户可单独选库：中考=译林9A+核心补充（563词）；中考拓展=高频主题词（759词·10单元）；中考增补=高频词增补（1185词·20单元）；四六级=CET4/6高频（300词）。切换后各自进度独立保存，互不影响；后续可随时增减体量或新增词库（考研/雅思等）</div></div><div class="seg" id="setDict"></div></div>
     <div class="setrow"><div><div class="t">练习形式</div><div class="d">选择=四选一识别；拼写=看中文写单词；混合=随机交替（推荐，最贴近考场）</div></div><div class="seg" id="setMode"><button data-m="mix">混合</button><button data-m="choice">选择</button><button data-m="spell">拼写</button></div></div>
     <div class="setrow"><div><div class="t">每轮题数</div><div class="d">一次连续做多少题后结算，默认20，可设 40 / 60（最大100）</div></div><input type="number" id="setRound" min="5" max="100" value="20" style="width:70px"></div>
     <div class="setrow"><div><div class="t">学习范围</div><div class="d">只背诵选中单元（单词本里勾选，留空=全部）</div></div><span id="setUnitInfo" style="font-size:12px;color:var(--muted)">全部单元</span></div>
@@ -255,7 +255,7 @@ footer{text-align:center;font-size:11px;color:var(--muted);margin-top:26px;line-
   </div>
 </div>
 
-<footer>词库：中考（译林9A Unit1-9+核心补充 563词）· 中考拓展（高频主题词 10单元 759词）· 四六级（CET4/6 高频 300词）· 独立文件动态维护，增减词不影响已有进度<br>练习形式：🔘 选择 · ✍️ 拼写 · 💬 语境填空（混合随机交替，主动回忆对抗遗忘）<br>巩固维度：🎯中考冲刺（词形变换） / 词性 / 短语 / 语境例句 / 词根词族 / 拼写 / 易混 / 主题 · 例句/词根/词形数据外置可随时扩充<br>多用户：每人可单独选词库，进度独立保存 · <span id="vocabInfo">—</span><br>记忆算法：艾宾浩斯间隔重复 + 遗忘曲线降阶 · 进度存本机，可绑定本地文件自动备份或下载 JSON 长期保存</footer>
+<footer>词库：中考（译林9A Unit1-9+核心补充 563词）· 中考拓展（高频主题词 10单元 759词）· 中考增补（高频词 20单元 1185词）· 四六级（CET4/6 高频 300词）· 独立文件动态维护，增减词不影响已有进度<br>练习形式：🔘 选择 · ✍️ 拼写 · 💬 语境填空（混合随机交替，主动回忆对抗遗忘）<br>巩固维度：🎯中考冲刺（词形变换） / 词性 / 短语 / 语境例句 / 词根词族 / 拼写 / 易混 / 主题 · 例句/词根/词形数据外置可随时扩充<br>多用户：每人可单独选词库，进度独立保存 · <span id="vocabInfo">—</span><br>记忆算法：艾宾浩斯间隔重复 + 遗忘曲线降阶 · 进度存本机，可绑定本地文件自动备份或下载 JSON 长期保存</footer>
 </div>
 
 <div class="mask" id="mask"><div class="modal"><h3 id="modalTitle">新增用户</h3><input id="modalInput" placeholder="输入名字，如：朱陈昕" maxlength="12"><div class="row"><button class="btn" id="modalCancel">取消</button><button class="btn primary" id="modalOk">确定</button></div></div></div>
@@ -1165,7 +1165,7 @@ function renderSetting(){
   document.querySelectorAll('#setMode button').forEach(b=>b.classList.toggle('on',b.dataset.m===(u.settings.mode||'mix')));
   // 词库切换按钮（每个用户独立选库，进度互不影响）
   const ds=document.getElementById('setDict');
-  const shortName=n=>n.replace('大学英语四六级','四六级').replace('中考 · 译林9A+核心补充','中考').replace('中考高频 · 拓展','中考拓展');
+  const shortName=n=>n.replace('大学英语四六级','四六级').replace('中考 · 译林9A+核心补充','中考').replace('中考高频 · 拓展','中考拓展').replace('中考 · 高频增补','中考增补');
   ds.innerHTML=DICT_IDS.map(k=>'<button data-dict="'+k+'" title="'+WORDS_BY_DICT[k].length+'词">'+shortName(DICTS_RAW[k].name)+'</button>').join('');
   ds.querySelectorAll('button').forEach(b=>{
     b.classList.toggle('on',b.dataset.dict===curDict());
