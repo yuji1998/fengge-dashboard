@@ -185,6 +185,7 @@ footer{text-align:center;font-size:11px;color:var(--muted);margin-top:26px;line-
 
 <!-- 单词本 -->
 <div class="view" id="v-book">
+  <div class="toolbar" style="margin-bottom:8px"><div class="seg" id="bookDict" style="flex-wrap:wrap"></div></div>
   <div class="toolbar" id="unitChips"></div>
   <div class="wlist" id="wlist"></div>
 </div>
@@ -1083,9 +1084,21 @@ function newQuota(){
   // 每日额度 = newPerDay×方向数 + 今日手动加量(x) − 已投新词(n)
   return Math.max(0,cfg.newPerDay*dirCount+((d.x)||0)-((d.n)||0));
 }
+function shortName(n){return n.replace('大学英语四六级','四六级').replace('中考 · 译林9A+核心补充','中考').replace('中考高频 · 拓展','中考拓展').replace('中考 · 高频增补','中考增补');}
 function renderBook(){
   const dict=DICTS_RAW[curDict()], words=curWords();
   const ulabel=dict.unitLabel||'Unit';
+  // 单词本顶部词库切换（与设置里同一套切库逻辑，切库后各视图同步刷新）
+  const bd=document.getElementById('bookDict');
+  bd.innerHTML=DICT_IDS.map(k=>'<button data-dict="'+k+'" title="'+WORDS_BY_DICT[k].length+'词">'+shortName(DICTS_RAW[k].name)+'</button>').join('');
+  bd.querySelectorAll('button').forEach(b=>{
+    b.classList.toggle('on',b.dataset.dict===curDict());
+    b.onclick=()=>{
+      const to=b.dataset.dict;if(to===curDict())return;
+      U().settings.dict=to;U().settings.scope=[];bookUnit=0;CONFUSE_MAP=null;
+      saveDB();refreshAll();
+    };
+  });
   const chips=document.getElementById('unitChips');
   const units=words.map(w=>w.unit).filter((v,i,a)=>a.indexOf(v)===i).sort((a,b)=>a-b);
   const scope=U().settings.scope||[];
@@ -1165,7 +1178,6 @@ function renderSetting(){
   document.querySelectorAll('#setMode button').forEach(b=>b.classList.toggle('on',b.dataset.m===(u.settings.mode||'mix')));
   // 词库切换按钮（每个用户独立选库，进度互不影响）
   const ds=document.getElementById('setDict');
-  const shortName=n=>n.replace('大学英语四六级','四六级').replace('中考 · 译林9A+核心补充','中考').replace('中考高频 · 拓展','中考拓展').replace('中考 · 高频增补','中考增补');
   ds.innerHTML=DICT_IDS.map(k=>'<button data-dict="'+k+'" title="'+WORDS_BY_DICT[k].length+'词">'+shortName(DICTS_RAW[k].name)+'</button>').join('');
   ds.querySelectorAll('button').forEach(b=>{
     b.classList.toggle('on',b.dataset.dict===curDict());
